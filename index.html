@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>凡人修仙传 · 人界3D星舆全景图（乱星海 · 阴冥 · 天南 · 大晋 · 天沙 · 五龙海）</title>
+  <link rel="stylesheet" href="./styles.css?v=globe2" />
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "./vendor/three/build/three.module.js",
+      "three/addons/": "./vendor/three/addons/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- 顶部悬浮搜索与势力筛选（仿手机地图APP · 古卷雅致风） -->
+    <header class="top-overlay">
+      <div class="search-row">
+        <div class="brand-badge" title="凡人修仙传 · 天南大陆 & 慕兰草原 2D 平面舆图">
+          <span class="brand-seal">凡人</span>
+        </div>
+        <div class="search-box">
+          <span class="search-icon" aria-hidden="true">⌕</span>
+          <input
+            id="search-input"
+            type="text"
+            placeholder="搜五大界域、宗门、人物（如：五龙海 / 天沙大陆 / 阴冥之地 / 血色禁地 / 七玄门 / 阴阳窟 / 真极门 / 天星城）"
+            autocomplete="off"
+          />
+          <button id="search-clear" class="icon-clear hidden" type="button" aria-label="清除搜索">✕</button>
+        </div>
+      </div>
+
+      <!-- 搜索联想下拉框 -->
+      <div id="search-results" class="search-results hidden" role="listbox"></div>
+
+      <!-- 势力筛选胶囊 -->
+      <div id="category-bar" class="chip-bar" role="tablist" aria-label="势力筛选"></div>
+    </header>
+
+    <!-- 3D 球状星舆主视口（默认开启 · Three.js r187 · 360° 无缝旋转与缩放） -->
+    <section id="globe-viewport" class="globe-viewport" aria-label="凡人修仙传人界3D球状星舆图">
+      <canvas id="globe-canvas" class="globe-canvas"></canvas>
+      <div id="globe-markers-layer" class="globe-markers-layer"></div>
+      <div class="globe-hint">拖拽 360° 旋转星舆 · 滚轮无极缩放 · 点击地标查看详录</div>
+    </section>
+
+    <!-- 2D 平面古卷视口（11200 × 7200 全景大洋无缝舆图 · 支持 1:1 官方原图对比） -->
+    <main id="map-viewport" class="map-viewport hidden" aria-label="凡人修仙传人界2D全景舆图">
+      <div id="map-stage" class="map-stage">
+        <img id="map-base-img" class="map-base-img" alt="凡人修仙传人界全景2D工笔底图" draggable="false" />
+        <img id="map-official-img" class="map-official-img" alt="动漫官方天南舆图1:1对比层" draggable="false" />
+        <svg id="map-svg" class="map-svg" viewBox="0 0 11200 7200" xmlns="http://www.w3.org/2000/svg"></svg>
+        <div id="markers-layer" class="markers-layer"></div>
+      </div>
+    </main>
+
+    <!-- 可收起的古卷「地图总览 & 图例」浮卡（呼应《天渊城全域图》） -->
+    <aside id="legend-card" class="legend-card hidden" aria-label="地图总览与图例">
+      <div class="legend-head">
+        <span class="legend-title">📜 舆图总览与图例</span>
+        <button id="legend-close" class="mini-btn" type="button">收起</button>
+      </div>
+      <div class="legend-summary">
+        <div><b>五大界域：</b>乱星海 · 阴冥之地 · 主大陆（天南/草原/大晋）· 天沙大陆 · 五龙海</div>
+        <div><b>双模切换：</b>3D 球状星舆（浑天金环/跨海光弧）⇄ 2D 平面古卷（1:1 官方重合）</div>
+        <div><b>核心补齐：</b>七玄门/血禁 · 圣魔/天瑞岛 · 真极/天圣/阴阳窟 · 暴风山 · 雾海节点</div>
+        <div><b>跨海通路：</b>越国古阵 / 虚灵⇄虚天 / 鬼雾阴冥 / 大晋内陆秘阵➔五龙海</div>
+      </div>
+      <div class="legend-grid">
+        <div class="legend-row"><span class="lg-chip" style="background:#15526e"></span>乱星海（星宫/妖岛）</div>
+        <div class="legend-row"><span class="lg-chip" style="background:#195f66"></span>五龙海 / 天沙大陆</div>
+        <div class="legend-row"><span class="lg-chip" style="background:#1e5b7d"></span>天道盟 / 儒门</div>
+        <div class="legend-row"><span class="lg-chip" style="background:#9f2a22"></span>天南正道</div>
+        <div class="legend-row"><span class="lg-chip" style="background:#276e44"></span>越国故地</div>
+        <div class="legend-row"><span class="lg-chip" style="background:#b87114"></span>魔道六宗</div>
+        <div class="legend-row"><span class="lg-chip" style="background:#1c6d68"></span>九国盟</div>
+        <div class="legend-row"><span class="lg-chip" style="background:#416b24"></span>慕兰草原</div>
+        <div class="legend-row"><span class="lg-chip" style="background:#876012"></span>突兀/天澜草原</div>
+        <div class="legend-row"><span class="lg-chip" style="background:#6e2e55"></span>大晋郡城/关隘</div>
+        <div class="legend-row"><span class="lg-chip" style="background:#166558"></span>大晋正道十宗</div>
+        <div class="legend-row"><span class="lg-chip" style="background:#7f1d38"></span>大晋魔道十宗</div>
+        <div class="legend-row"><span class="lg-chip" style="background:#a66d14"></span>西晋四大佛宗</div>
+        <div class="legend-row"><span class="lg-chip" style="background:#5c338f"></span>绝地 / 飞升节点</div>
+      </div>
+    </aside>
+
+    <!-- 测距提示横幅 -->
+    <div id="route-banner" class="route-banner hidden">
+      <div class="route-banner-header">
+        <span class="route-title">🧭 灵舟测距 · 遁速规划</span>
+        <button id="route-close" class="mini-btn" type="button">退出</button>
+      </div>
+      <div id="route-banner-body" class="route-banner-body"></div>
+    </div>
+
+    <!-- 韩立足迹时间轴 -->
+    <div id="journey-panel" class="journey-panel hidden">
+      <div class="journey-header">
+        <div>
+          <div class="journey-title">🍃 韩立人界主大陆全线足迹（炼气 ➔ 化神飞升）</div>
+          <div id="journey-subtitle" class="journey-subtitle">选择阶段或点击漫游，从太岳山脉一路重走至昆吾山与五龙海飞升灵界</div>
+        </div>
+        <div class="journey-actions">
+          <button id="journey-play" class="primary-pill" type="button">▶ 自动漫游</button>
+          <button id="journey-close" class="mini-btn" type="button">收起</button>
+        </div>
+      </div>
+      <div id="journey-stages" class="journey-stages"></div>
+    </div>
+
+    <!-- 右侧悬浮工具栏 -->
+    <aside class="map-controls" aria-label="地图工具栏">
+      <button id="btn-mode-toggle" class="ctrl-btn mode-toggle-btn" type="button" title="一键切换 3D 球状星舆 / 2D 平面古卷">
+        <span class="ctrl-icon">🗺</span>
+        <span class="ctrl-label">切2D</span>
+      </button>
+      <button id="btn-autorotate" class="ctrl-btn active" type="button" title="开启或暂停 3D 星舆缓慢自转">
+        <span class="ctrl-icon">🔄</span>
+        <span class="ctrl-label">自转</span>
+      </button>
+
+      <div class="ctrl-divider"></div>
+
+      <button id="btn-layers" class="ctrl-btn" type="button" title="图层与原图对比">
+        <span class="ctrl-icon">🗺</span>
+        <span class="ctrl-label">图层</span>
+      </button>
+      <button id="btn-compare" class="ctrl-btn" type="button" title="一键切换动漫官方原图对比">
+        <span class="ctrl-icon">👁</span>
+        <span class="ctrl-label">原图</span>
+      </button>
+      <button id="btn-legend" class="ctrl-btn" type="button" title="地图总览与图例">
+        <span class="ctrl-icon">📜</span>
+        <span class="ctrl-label">图例</span>
+      </button>
+      <button id="btn-journey" class="ctrl-btn" type="button" title="韩立修仙足迹">
+        <span class="ctrl-icon">🍃</span>
+        <span class="ctrl-label">足迹</span>
+      </button>
+      <button id="btn-route" class="ctrl-btn" type="button" title="两点测距与遁速规划">
+        <span class="ctrl-icon">🧭</span>
+        <span class="ctrl-label">测距</span>
+      </button>
+
+      <div class="ctrl-divider"></div>
+
+      <button id="btn-zoom-in" class="ctrl-btn compact" type="button" title="放大">＋</button>
+      <button id="btn-zoom-out" class="ctrl-btn compact" type="button" title="缩小">－</button>
+      <button id="btn-reset" class="ctrl-btn compact" type="button" title="复位全境">◎</button>
+    </aside>
+
+    <!-- 图层与 1:1 官方原图叠加面板 -->
+    <div id="layers-popover" class="layers-popover hidden">
+      <div class="popover-title">舆图图层与原图对比</div>
+      <label class="layer-toggle">
+        <input type="checkbox" data-layer="markers" checked />
+        <span>古风宗门名牌与国家标点</span>
+      </label>
+      <label class="layer-toggle">
+        <input type="checkbox" data-layer="allLabels" />
+        <span>常显全部 214 个细部地标</span>
+      </label>
+      <label class="layer-toggle">
+        <input type="checkbox" data-layer="portalLinks" checked />
+        <span>跨海古传送阵与鬼雾连线</span>
+      </label>
+      <label class="layer-toggle">
+        <input type="checkbox" data-layer="macroLabels" checked />
+        <span>宏观大域书法底字</span>
+      </label>
+      <label class="layer-toggle">
+        <input type="checkbox" data-layer="ornaments" checked />
+        <span>浑天金环、大气层与古卷罗盘</span>
+      </label>
+      <label class="layer-toggle">
+        <input type="checkbox" data-layer="journey" />
+        <span>韩立足迹路线</span>
+      </label>
+
+      <div class="slider-group">
+        <div class="slider-head">
+          <span>官方《天南舆图》原图叠层</span>
+          <strong id="opacity-val">0%</strong>
+        </div>
+        <input id="official-slider" type="range" min="0" max="100" value="0" />
+      </div>
+    </div>
+
+    <!-- 左下角动态比例尺 -->
+    <div class="hud-bottom-left">
+      <div class="scale-box">
+        <span id="scale-text">约 1.2 万里</span>
+        <div id="scale-bar" class="scale-bar"></div>
+      </div>
+      <div id="zoom-badge" class="zoom-badge">3D 星舆 · 全景</div>
+    </div>
+
+    <!-- 底部区域快捷定位栏 -->
+    <nav id="region-bar" class="region-bar" aria-label="核心板块快捷定位"></nav>
+
+    <!-- 地标详情抽屉 -->
+    <section id="detail-sheet" class="detail-sheet hidden" aria-live="polite">
+      <div class="sheet-handle-wrap" id="sheet-handle">
+        <div class="sheet-handle"></div>
+      </div>
+      <button id="sheet-close" class="sheet-close" type="button" aria-label="关闭详情">✕</button>
+      <div id="sheet-content" class="sheet-content"></div>
+    </section>
+  </div>
+
+  <script type="module" src="./js/app.js?v=globe2"></script>
+</body>
+</html>
